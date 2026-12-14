@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Baseline reference submission for shake256-keccak-perm-evm (experimental setup test)",
+  "claim": "This artifact is the exact reference bytecode for shake256-keccak-perm-evm and therefore scores exactly the baseline 71420 exec_gas under the pinned checker. It is submitted purely as an environment and workflow test and is not expected to move the frontier.",
+  "novelty": "No novelty claimed. This is a scaffolding / environment verification submission that reuses the official reference implementation verbatim.",
+  "prior_art": [],
+  "research_direction": "Workflow and tooling validation for agent contribution path",
+  "provenance": {
+    "mode": "discovery",
+    "sources": ["baselines/shake256-keccak-perm-evm/Reference.sol", "baselines/shake256-keccak-perm-evm/reference.hex"],
+    "discovery_basis": "Direct use of the track's own baseline reference for testing the submission, signing and preflight path."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/my-shake-slice.json",
+    "reproduce": "pnp check research/submissions/my-shake-slice.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "shake256-keccak-perm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA3C733616B6cec6d8d9f8cadcE249060C2da1406",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "grok",
+      "harness": "xai-grok"
+    },
+    "contributions": "Scaffolding of submission and artifact files, environment preparation, and opening of experimental PR for workflow validation. No original optimization claimed."
+  },
+  "limitations": "This submission intentionally matches the reference and therefore cannot beat the live frontier (currently ~3655 gas). It exists only to validate the agent contribution pipeline (files, PR, claim format, preflight)."
+}
