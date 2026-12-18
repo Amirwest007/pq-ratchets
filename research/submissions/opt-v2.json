@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs planes opt_v2 unrolled step body",
+  "claim": "Unrolled 3-step chain body on planes kernel for leansphincs-144bit-wotsc-leaf-evm aiming to cut loop overhead below 4739 exec_gas.",
+  "novelty": "Unroll the 3-step inner chain loop to remove step-counter branches while keeping plane destination selects.",
+  "prior_art": [],
+  "research_direction": "Yul loop unrolling on planes keccak schedule",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Built from credited PR883 planes generator and ledger entries for leansphincs-144bit-wotsc-leaf-evm. Limits: not every open PR fully re-audited."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/opt-v2.json",
+    "reproduce": "pnp check research/submissions/opt-v2.json runs the pinned local evm-equivalence-v1 checker with solc and anvil and reports exec_gas for the candidate bytecode.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA3C733616B6cec6d8d9f8cadcE249060C2da1406",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Generator unrolling and measurement loop."
+  },
+  "limitations": "Must beat live frontier by min_step (760) for credit; local checker only."
+}
