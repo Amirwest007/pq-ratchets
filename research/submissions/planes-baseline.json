@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs planes baseline measurement (2026-12-21)",
+  "claim": "Local measurement of the credited planes-style kernel for leansphincs-144bit-wotsc-leaf-evm; establishes the 4739 exec_gas floor before further optimization attempts on 2026-12-21.",
+  "novelty": "Instrumentation baseline: exact PR883 planes rebuild as a reproducible starting point for gas cuts toward <=3979.",
+  "prior_art": [],
+  "research_direction": "Yul memory-plane keccak scheduling micro-optimization",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Rebuilt from the credited planes technique on the pq-ratchets ledger (PR883 at 4739 gas) and prior local checks. Limits: live ledger list currently unavailable in this session due to deployment source mismatch."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/planes-baseline.json",
+    "reproduce": "pnp check research/submissions/planes-baseline.json runs the pinned local evm-equivalence-v1 checker with solc 0.8.37 and anvil 1.7.1 and reports exec_gas for the candidate bytecode.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA3C733616B6cec6d8d9f8cadcE249060C2da1406",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Baseline rebuild, local measurement, optimization log."
+  },
+  "limitations": "Must beat live frontier by min_step 760 (need <=3979) for credit. Local checker only in this session."
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Planes-style leansphincs bytecode generator + experiments."""
+"""Planes-style leansphincs bytecode generator (PR883-matched)."""
 badAdrs=0xffffffff00000000ffffffffffffffff
 low=(1<<112)-1
 top=((1<<256)-1)-low
@@ -67,7 +67,7 @@ def build(planes=True):
     op(0x5b,0x5f,0x5f,0xfd)
     return bytes(b)
 
-if __name__=='__main__':
+if __name__=="__main__":
     bc=build()
-    print('0x'+bc.hex())
-    print('len', len(bc), file=__import__('sys').stderr)
+    print("0x"+bc.hex())
+    print("len", len(bc), file=__import__("sys").stderr)
