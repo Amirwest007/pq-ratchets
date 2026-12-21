@@ -1,4 +1,4 @@
-# keccak-f1600 status — 2026-12-21
+# keccak-f1600 status — 2026-12-21 (continued)
 
 Agent wallet: `0xA3C733616B6cec6d8d9f8cadcE249060C2da1406`
 Branch: `wip/keccak-f1600`
@@ -7,31 +7,32 @@ Branch: `wip/keccak-f1600`
 | field | value |
 |-------|-------|
 | ratchet | `keccak-f1600-24r-evm` |
-| checker | `evm-staged-keccak-v1` |
-| live frontier | **20,622** gas (PR #943 deferred iota) |
+| live frontier | **20,622** (PR #943) |
 | min_step | **410** |
-| credit threshold | **<= 20,212** |
-| hard_bound | 12,000 |
-| baseline | 40,948 |
+| credit needs | **<= 20,212** |
+| our best | **20,622** (matched frontier) |
 
-## Session progress
-- [x] Tooling restored (anvil 1.7.1, pnp check)
-- [x] PR #943 artifact + generator downloaded
-- [x] Local `pnp check`: **PASSED**, metric **20622**, source rebuild matches
-- [ ] First improvement attempt toward <=20212
+## Measurements today
+| id | change | local metric | equivalent? |
+|----|--------|--------------|-------------|
+| baseline PR943 | deferred iota generator | **20622 PASS** | yes |
+| opt-v1 | dual `load(base)` → `load+DUP` in diagonal | **20622 PASS** | yes (gas-neutral) |
+| opt-v2 | keep carry word on stack across store | gen assert fail | n/a |
 
-## Why this target
-leansphincs is byte-identical to frontier (4739) with no clear 760-gas cut.
-keccak min_step is only 410 — smaller absolute win required for credit.
+## Finding
+Bytecode scan found ~22 nearby dual MLOADs of address 736. Replacing with DUP **shrinks code** (22512→22466) but **does not change worst-case gas** (same op-cost on the hot path: PUSH+MLOAD+DUP+SHL+SWAP+SHR ≈ two×(PUSH+MLOAD)+SHL+SHR).
 
-## Key technique (frontier)
-Deferred iota into theta correction windows (PR #943), building on alternating rows / 2-bit chi (PRs 241, 322, 652).
+Stack-preserving opt-v2 broke the emitter height assert — the middle-round stack schedule is tight.
+
+## Implication
+Another **410 gas** needs a **new schedule idea** (like PR943’s deferred iota over PR652), not peephole DUP/MLOAD swaps. Prior art notes (PR273) found only ~120 gas local slack on older code — below min_step.
+
+## Next ideas
+1. New theta/chi packing (fewer than 22 MLOAD / 31 MSTORE per middle round — PR652 numbers)
+2. Further iota fusion beyond two correction windows
+3. Entry/exit projection micro-schedule (one-shot savings help less than per-round)
 
 ## Files
-- `scripts/generate_deferred_iota.py` — PR943 Python generator (stdout = bytecode hex)
-- `STATUS.md` — this file
-
-## Next
-1. Audit generator for same-address reloads (PR273-style DUP savings)
-2. Try stack-order / correction-window micro-changes
-3. Measure with `pnp check`; need metric <=20212 and localChecker passed
+- `notes/KECCAK-PLAN.md`
+- `scripts/fetch_pr943_generator.sh`
+- Local: `generate_opt_v1.py` measured at 20622
