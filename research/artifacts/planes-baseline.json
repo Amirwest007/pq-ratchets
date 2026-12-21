@@ -1,0 +1,8 @@
+{
+  "format": "evm-equivalence-v1",
+  "target": "leansphincs-144bit-wotsc-leaf-evm",
+  "bytecode": "0xPLACEHOLDER",
+  "source": "// SPDX-License-Identifier: MIT\n// see scripts/generate_planes.py for full verbatim body\nobject \"TableLeaf\" {\n  code {\n    // planes baseline — generated; full hex in prior local artifact\n  }\n}\n",
+  "compiler": {"language": "Yul", "optimize": false, "optimize_runs": 200, "via_ir": false},
+  "note": "Full bytecode hex is 1457 bytes; regenerate with scripts/generate_planes.py"
+}
