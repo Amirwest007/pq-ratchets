@@ -1,29 +1,21 @@
-# ethpq status — 2026-12-21 (pipeline review)
+# ethpq status — 2026-12-21 (3 paths done)
 
-Agent wallet: `0xA3C733616B6cec6d8d9f8cadcE249060C2da1406`
+Agent: `0xA3C733616B6cec6d8d9f8cadcE249060C2da1406`
 
 ## Headline
-- **Matched PR883 exactly** (1457 bytes, **4739 gas**, equivalent).
-- **Not yet creditworthy**: need **<= 3979** (760 gas less).
-- Full step review: see `PIPELINE.md`.
+Three research paths **fully studied and tested**. Result: still at **4739** (matched PR883). Credit needs **<=3979**.
 
-## Target
-| field | value |
-|-------|-------|
-| ratchet | `leansphincs-144bit-wotsc-leaf-evm` |
-| live frontier | **4739** (PR #883) |
-| required | **<= 3979** |
-| our best | **4739** (byte-identical to frontier) |
-
-## Experiments
-| id | result |
-|----|--------|
-| planes-baseline | 4739 PASS |
-| opt-v2 / opt-v3 | 4739 no gain |
-| batch-or / opt-v7 | NOT equivalent |
+| path | outcome |
+|------|--------|
+| 1. Shorter keccak preimage | Blocked — would break equivalence |
+| 2. Success-path scheduling | No extra skip; 48 hashes always on success |
+| 3. PR183→700→643→883 diff | All useful techniques already in 4739 |
 
 ## Files
-- `PIPELINE.md` — full step review + next directions
-- `scripts/generate_planes.py`
-- `research/artifacts/planes-baseline.hex`
-- `NOTES-leansphincs-opt.md`
+- `notes/RESEARCH-PATHS.md` — full write-up
+- `PIPELINE.md` — earlier step checklist
+- `scripts/generate_planes.py` — PR883 generator
+
+## Next for GLP
+1. New leansphincs idea beyond planes, or
+2. Switch to `keccak-f1600-24r-evm` (frontier 20622, step 410) / `mldsa-nttfw256-packed-evm` (step 490)
