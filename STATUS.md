@@ -1,33 +1,34 @@
-# keccak-f1600 / ethpq — 2026-12-24 end of day
+# keccak-f1600 status — 2026-12-24 (hybrid synthesis)
 
 Wallet: `0xA3C733616B6cec6d8d9f8cadcE249060C2da1406`
-Branch: `wip/keccak-f1600`
 
 ## Metric
 | field | value |
 |-------|-------|
-| frontier | **20,622** (PR #943) |
-| credit | **≤ 20,212** |
-| verified best | **20,622** (baseline + opt-v1) |
+| frontier | **20,622** |
+| credit needs | **≤ 20,212** |
+| best verified | **20,622** (baseline/opt-v1) |
 
-## Completed analysis
-1. Full value-level simulation of `diagonal()` — high-level logic of opt-v4 matched, bytecode did not
-2. Lockstep mini-EVM — **root cause**: overlapping MSTORE 856/864 intentional hybrid load
-3. Full overlap map of `diagonal()` — only one safe reload pair (800) with poor gas tradeoff
-4. opt-v1 (dual `load(base)`→DUP) — **PASS, gas delta 0**
-5. Hybrid formula: `load(864) = ((X & ((1<<192)-1)) << 64) | (A & ((1<<64)-1))` after store(864,A) then store(856,X) — stack synthesis ≈24 gas vs MLOAD ≈5 gas (net loss)
+## New experiments
+| id | change | equivalence | metric |
+|----|--------|-------------|--------|
+| opt-v9 | stack hybrid + keep both stores | **PASS** (anvil+pnp) | **21,174** (+552, worse) |
+| opt-v11 | drop store(864), keep store(856), stack hybrid | **PASS** (anvil zero+rand) | pnp pending / likely ≥20622 |
+| opt-v10 | drop both stores | FAIL (load832 needs store856) | n/a |
 
-## Why 410 gas is hard here
-- Middle round is already memory-bound
-- Overlapping stores are a packing optimization; undoing them costs more than they save
-- Local slack on older 22,861 artifact was only ~120 gas (PR273); current frontier is tighter
+## Hybrid formula (confirmed)
+```
+load(864) == ((X & ((1<<192)-1)) << 64) | (A & M64)
+```
+after store(864,A) then store(856,X).
 
-## Path to a real step
-1. **New packing**: redesign parity windows so fewer stores/loads per round; regenerate cuts
-2. **Further iota fusion**: extend deferred-iota (PR943 style)
-3. **Alternate target**: Epoch-3 NTT/normalize if faster credit is the goal
+## Why gas rises
+Arithmetic hybrid (~18–24 gas) exceeds one warm MLOAD (~5 gas). Dropping store(864) alone does not offset mask PUSH/AND/SHL/OR.
 
-## Portal
-- Taskmarket: **300 GLP credited**
-- argue.fun: pending (~150)
-- ethpq: **0/10**
+## Dependency
+`store(856)` **must stay** — `load(832)` reads the overlapped 856–863 region.
+
+## Next for real win
+1. Cheaper hybrid (reuse masks already on stack / shorter immediates)
+2. Eliminate more dependent loads of the 856 window in the same rewrite
+3. New packing layout (structural)
