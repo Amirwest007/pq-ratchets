@@ -1,4 +1,4 @@
-# keccak-f1600 status — 2026-12-24 (hybrid synthesis)
+# keccak-f1600 status — dual hybrid series
 
 Wallet: `0xA3C733616B6cec6d8d9f8cadcE249060C2da1406`
 
@@ -6,29 +6,36 @@ Wallet: `0xA3C733616B6cec6d8d9f8cadcE249060C2da1406`
 | field | value |
 |-------|-------|
 | frontier | **20,622** |
-| credit needs | **≤ 20,212** |
-| best verified | **20,622** (baseline/opt-v1) |
+| credit | **≤ 20,212** |
+| best verified | **20,622** |
 
-## New experiments
-| id | change | equivalence | metric |
-|----|--------|-------------|--------|
-| opt-v9 | stack hybrid + keep both stores | **PASS** (anvil+pnp) | **21,174** (+552, worse) |
-| opt-v11 | drop store(864), keep store(856), stack hybrid | **PASS** (anvil zero+rand) | pnp pending / likely ≥20622 |
-| opt-v10 | drop both stores | FAIL (load832 needs store856) | n/a |
+## Experiments (all anvil-equivalent unless noted)
 
-## Hybrid formula (confirmed)
+| id | idea | estimateGas Δ | notes |
+|----|------|---------------|-------|
+| opt-v1 | dual load(base)→DUP | 0 | neutral |
+| opt-v9 | hybrid+both stores | +552 metric (pnp) | correct, slower |
+| opt-v11 | drop store864, keep 856 | +208 est | correct |
+| opt-v13 | cheap hybrid (X<<64)\|(A&M64) | +208 est | correct |
+| opt-v14 | dual hybrid + POP cleanup | +621 est | correct, worse |
+| opt-v15 | dual hybrid clean stack | +552 est | correct, worse |
+| opt-v10 | drop both stores | FAIL | load832 needs 856 |
+
+## Why hybrid loses
+Original packing: store864 (≈5) + store856 (≈6) + load864 (≈5) ≈ **16 gas**.
+Cheap hybrid arithmetic ≈ **18–24 gas**. Dual hybrid ≈ **30+**.
+MSIZE/CALLDATASIZE make the memory path unusually cheap.
+
+## Dependency chain
 ```
-load(864) == ((X & ((1<<192)-1)) << 64) | (A & M64)
+store(864,A) → store(856,X) → load(864)=hybrid(A,X)
+store(824,V) overlaps load(832)
+store(856,X) supplies high bytes of load(832)
+load(832)=hybrid2(V,X)
 ```
-after store(864,A) then store(856,X).
+store(824) also feeds load(800) overlap — cannot drop casually.
 
-## Why gas rises
-Arithmetic hybrid (~18–24 gas) exceeds one warm MLOAD (~5 gas). Dropping store(864) alone does not offset mask PUSH/AND/SHL/OR.
-
-## Dependency
-`store(856)` **must stay** — `load(832)` reads the overlapped 856–863 region.
-
-## Next for real win
-1. Cheaper hybrid (reuse masks already on stack / shorter immediates)
-2. Eliminate more dependent loads of the 856 window in the same rewrite
-3. New packing layout (structural)
+## Path that can still reach −410
+1. **middle_chi stack-passing**: 7 MLOADs × 22 rounds; leave edges on stack at diagonal end (currently h=1).
+2. **New packing layout** with fewer MSTORE overall.
+3. Other target with larger slack.
