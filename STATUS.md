@@ -1,34 +1,33 @@
-# keccak-f1600 / ethpq status — 2026-12-24 (value-level root cause)
+# keccak-f1600 / ethpq — 2026-12-24 end of day
 
-Agent wallet: `0xA3C733616B6cec6d8d9f8cadcE249060C2da1406`
+Wallet: `0xA3C733616B6cec6d8d9f8cadcE249060C2da1406`
 Branch: `wip/keccak-f1600`
-Portal: **pnp-ethpq** · 0/10 verified · need ≤20,212 gas (frontier 20,622)
 
-## Root cause of opt-v4 failure
+## Metric
+| field | value |
+|-------|-------|
+| frontier | **20,622** (PR #943) |
+| credit | **≤ 20,212** |
+| verified best | **20,622** (baseline + opt-v1) |
 
-Value-level + bytecode lockstep shows:
+## Completed analysis
+1. Full value-level simulation of `diagonal()` — high-level logic of opt-v4 matched, bytecode did not
+2. Lockstep mini-EVM — **root cause**: overlapping MSTORE 856/864 intentional hybrid load
+3. Full overlap map of `diagonal()` — only one safe reload pair (800) with poor gas tradeoff
+4. opt-v1 (dual `load(base)`→DUP) — **PASS, gas delta 0**
+5. Hybrid formula: `load(864) = ((X & ((1<<192)-1)) << 64) | (A & ((1<<64)-1))` after store(864,A) then store(856,X) — stack synthesis ≈24 gas vs MLOAD ≈5 gas (net loss)
 
-1. `store(864)` writes full 256-bit word A to mem[864..895]
-2. `store(856)` writes 32 bytes to mem[856..887] — **overlaps 864..887**
-3. baseline `load(864)` therefore returns a **clobbered** word (low 8 bytes of A + high bytes from the 856 store)
-4. opt-v4 kept **pre-clobber A** on the stack → XOR at 824 differs → not Keccak-f[1600]
+## Why 410 gas is hard here
+- Middle round is already memory-bound
+- Overlapping stores are a packing optimization; undoing them costs more than they save
+- Local slack on older 22,861 artifact was only ~120 gas (PR273); current frontier is tighter
 
-So the dual use of `base+128` is not a pure store/load pair: the load is load-after-overlapping-store. Stack-resident A is **semantically wrong**.
+## Path to a real step
+1. **New packing**: redesign parity windows so fewer stores/loads per round; regenerate cuts
+2. **Further iota fusion**: extend deferred-iota (PR943 style)
+3. **Alternate target**: Epoch-3 NTT/normalize if faster credit is the goal
 
-### Evidence (zero input, first diagonal)
-| path | value used for XOR into 824 |
-|------|-----------------------------|
-| baseline MLOAD(864) after store(856) | `0xffffffffffffffff` (64-bit fragment) |
-| opt-v4 stack A | `0xff…ff` (full 256-bit) |
-
-## Validated so far
-| id | result |
-|----|--------|
-| PR943 baseline | **20622 PASS** |
-| opt-v1 dual load(base)→DUP | **20622 PASS** (gas-neutral) |
-| opt-v4 stack A | **INVALID** (overlap) |
-
-## Next safe directions
-1. Only eliminate reloads where **no overlapping store** sits between write and read
-2. Map all overlapping MSTORE ranges in `diagonal()` before touching mem
-3. Structural schedule change (iota / packing), not peephole on 864
+## Portal
+- Taskmarket: **300 GLP credited**
+- argue.fun: pending (~150)
+- ethpq: **0/10**
