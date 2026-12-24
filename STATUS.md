@@ -1,38 +1,45 @@
-# keccak-f1600 status — 2026-12-21 (continued)
+# keccak-f1600 / ethpq status — 2026-12-24
 
 Agent wallet: `0xA3C733616B6cec6d8d9f8cadcE249060C2da1406`
 Branch: `wip/keccak-f1600`
+Portal task: **pnp-ethpq** (featured, 300 GLP per credited contribution, 0/10 so far)
 
 ## Target
 | field | value |
 |-------|-------|
 | ratchet | `keccak-f1600-24r-evm` |
-| live frontier | **20,622** (PR #943) |
+| live frontier | **20,622** gas (PR #943 deferred iota) |
 | min_step | **410** |
-| credit needs | **<= 20,212** |
-| our best | **20,622** (matched frontier) |
+| credit threshold | **<= 20,212** |
+| hard_bound | 12,000 |
+| baseline | 40,948 |
 
-## Measurements today
-| id | change | local metric | equivalent? |
+## Measurements
+| id | change | local metric | equivalence |
 |----|--------|--------------|-------------|
-| baseline PR943 | deferred iota generator | **20622 PASS** | yes |
-| opt-v1 | dual `load(base)` → `load+DUP` in diagonal | **20622 PASS** | yes (gas-neutral) |
-| opt-v2 | keep carry word on stack across store | gen assert fail | n/a |
+| PR943 baseline | deferred iota generator | **20622 PASS** | yes |
+| opt-v1 | dual `load(base)` → DUP | **20622 PASS** | yes (gas-neutral) |
+| opt-v2 | keep carry word across store | gen assert fail | n/a |
+| opt-v3 | stack-resident A across store(base+128) | rejected | **NOT Keccak** (stack depth) |
 
 ## Finding
-Bytecode scan found ~22 nearby dual MLOADs of address 736. Replacing with DUP **shrinks code** (22512→22466) but **does not change worst-case gas** (same op-cost on the hot path: PUSH+MLOAD+DUP+SHL+SWAP+SHR ≈ two×(PUSH+MLOAD)+SHL+SHR).
+Peephole MLOAD→DUP does not move worst-case gas enough for min_step 410.
+Eliminating the base+128 store/load requires a full stack re-schedule of `diagonal()`; naive index shifts break functional equivalence under revm.
 
-Stack-preserving opt-v2 broke the emitter height assert — the middle-round stack schedule is tight.
+Opcode mix (frontier, ~6695 ops): MSTORE 742, MLOAD 470, XOR 568 — memory-bound schedule.
 
-## Implication
-Another **410 gas** needs a **new schedule idea** (like PR943’s deferred iota over PR652), not peephole DUP/MLOAD swaps. Prior art notes (PR273) found only ~120 gas local slack on older code — below min_step.
+## Portal
+- Taskmarket: **300 GLP credited** (done)
+- argue.fun: **pending** 150 GLP (tx `0xb26e610e…`)
+- ethpq verified_runs: **0/10**
 
-## Next ideas
-1. New theta/chi packing (fewer than 22 MLOAD / 31 MSTORE per middle round — PR652 numbers)
+## Next structural ideas
+1. Re-derive `diagonal()` stack plan so intermediate parity words stay on stack (target: −1 MLOAD and −1 MSTORE per middle round ≈ 6 gas × 22 ≈ 132; need ~3 such wins)
 2. Further iota fusion beyond two correction windows
-3. Entry/exit projection micro-schedule (one-shot savings help less than per-round)
+3. Alternate packing (PR652-style window join) with new constants
+4. If keccak stays blocked, evaluate other Epoch-3 targets with larger slack
 
-## Files
-- `notes/KECCAK-PLAN.md`
+## Files in this branch
+- `STATUS.md` — this file
+- `notes/KECCAK-PLAN.md`, `notes/OPT-V1.md`, `notes/OPT-V3.md`
 - `scripts/fetch_pr943_generator.sh`
-- Local: `generate_opt_v1.py` measured at 20622
